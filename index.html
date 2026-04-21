@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>HTTP Client</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: Arial;
+        max-width: 800px;
+        margin: auto;
+        padding: 20px;
+      }
+      input[type="text"] {
+        padding: 5px;
+        width: 100%;
+      }
+      select {
+        padding: 5px;
+      }
+      button {
+        padding: 5px 10px;
+        cursor: pointer;
+      }
+      textarea {
+        width: 100%;
+        height: 100px;
+      }
+      pre {
+        background: #f4f4f4;
+        padding: 10px;
+        overflow-x: auto;
+      }
+      .line {
+        display: flex;
+        width: 100%;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .line > * {
+        height: 100%;
+      }
+      .column {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>HTTP Client</h2>
+    <br><br>
+
+    <form id="httpForm" enctype="application/x-www-form-urlencoded">
+      <div class="line">
+        <select id="method">
+          <option value="" selected disabled>Method</option>
+          <option>GET</option>
+          <option>POST</option>
+          <option>PUT</option>
+          <option>DELETE</option>
+        </select>
+        <input type="text" id="url" style="width: 100%" placeholder="URL" required />
+        <button type="submit">Send</button>
+      </div>
+
+      <div class="line">
+        <div class="column headers">
+          <div class="line">
+            <input type="text" placeholder="Header key" style="width: 100%" value="Content-Type" required>
+            <input type="text" placeholder="Header value" style="width: 100%" value="application/json" required>
+          </div>
+        </div>
+        <button type="button" style="width: 50%" onclick="addHeader()">Add Header</button>
+      </div>
+
+      <label for="body">Body (JSON):</label><br />
+      <textarea id="body"></textarea><br /><br />
+    </form>
+
+    <hr>
+
+    <p style="margin: 20px 0;"><strong>Status:</strong> <span id="status"></span></p>
+
+    <h4 style="margin: 20px 0;">Headers</h4>
+    <pre id="headers"></pre>
+
+    <h4 style="margin: 20px 0;">Body</h4>
+    <pre id="responseBody"></pre>
+
+    <script>
+      const form = document.getElementById("httpForm");
+
+      function addHeader() {
+        const headersDiv = document.querySelector(".headers");
+        const line = document.createElement("div");
+        line.className = "line";
+        line.innerHTML = `
+          <input type="text" placeholder="Header key" style="width: 100%" required>
+          <input type="text" placeholder="Header value" style="width: 100%" required>
+          <button type="button" onclick="this.parentElement.remove()">Remove</button>
+        `;
+        headersDiv.appendChild(line);
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const url = document.getElementById("url").value;
+        const method = document.getElementById("method").value;
+        const bodyText = document.getElementById("body").value;
+        const headers = {};
+        const headerInputs = document.querySelectorAll(".headers .line");
+        headerInputs.forEach(line => {
+          const key = line.children[0].value.trim();
+          const value = line.children[1].value.trim();
+          if (key && value) {
+            headers[key] = value;
+          }
+        });
+
+        let options = { method };
+
+        if (method !== "GET" && bodyText) {
+          options.headers = headers;
+          options.body = bodyText;
+        }
+
+        try {
+          const res = await fetch(url, options);
+
+          // Status
+          document.getElementById("status").textContent =
+            res.status + " " + res.statusText;
+
+          // Headers
+          let headersText = "";
+          res.headers.forEach((value, key) => {
+            headersText += `${key}: ${value}\n`;
+          });
+          document.getElementById("headers").textContent = headersText;
+
+          // Body
+          const text = await res.text();
+          document.getElementById("responseBody").textContent = text;
+        } catch (err) {
+          document.getElementById("status").textContent = "Error";
+          document.getElementById("responseBody").textContent = err;
+        }
+      });
+    </script>
+  </body>
+</html>
